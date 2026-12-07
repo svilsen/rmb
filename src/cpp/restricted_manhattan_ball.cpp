@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
+#include <numeric>
+#include <bit>
 #include <map>
 
 #include <rmb/restricted_manhattan_ball.hpp>
@@ -20,13 +22,14 @@ namespace rmb {
             k = n - k;
         }
 
-        unsigned __int128 res = 1;
+        std::uint64_t res = 1;
         for (std::uint64_t i = 1; i <= k; i++) {
-            unsigned __int128 mult_i = static_cast<unsigned __int128>((n - k + i) / i); 
-            res = res * (n - k + i) / i;
+            const std::uint64_t m = n - k + i;
+            const std::uint64_t g = std::gcd(m, i);
+            res = (res / (i / g)) * (m / g);
         }
 
-        return static_cast<std::uint64_t>(res);
+        return res;
     }
 
     //
@@ -48,16 +51,14 @@ namespace rmb {
         const std::vector<std::uint64_t> & km,
         const std::vector<std::uint64_t> & kp,
         const std::vector<std::int64_t> & c,
-        const std::vector<std::uint64_t> & S,
-        const std::vector<std::uint64_t> & T
+        const std::uint64_t & Sbits,
+        const std::uint64_t & Tbits
     ) {
-        std::int64_t n = r;
-        for (std::uint64_t i : T) {
-            n -= static_cast<std::int64_t>(km[i]) + c[i] + 1;
-        }
-
-        for (std::uint64_t i : S) {
-            if (std::find(T.begin(), T.end(), i) == T.end()) {
+        std::int64_t n = static_cast<std::int64_t>(r);
+        for (std::uint64_t i = 0; i < km.size(); i++) {
+            if (Tbits >> i & 1) {
+                n -= static_cast<std::int64_t>(km[i]) + c[i] + 1;
+            } else if (Sbits >> i & 1) {
                 n -= static_cast<std::int64_t>(kp[i]) - c[i] + 1;
             }
         }
@@ -217,23 +218,26 @@ namespace rmb {
         const std::uint64_t & n
     ) {
         //
-        const unsigned __int128 i_max = static_cast<unsigned __int128>(std::min(d - s, n));
+        const std::uint64_t i_max = std::min(d - s, n);
 
         //
-        unsigned __int128 c1 = 1;
-        unsigned __int128 c2 = static_cast<unsigned __int128>(choose(n + d, d));
+        std::uint64_t c1 = 1;
+        std::uint64_t c2 = choose(n + d, d);
 
         //
-        unsigned __int128 inner = 0;
-        for (unsigned __int128 i = 0; i <= i_max; i++) {
+        std::uint64_t inner = 0;
+        for (std::uint64_t i = 0; i <= i_max; i++) {
             inner += c1 * c2;
             if (i < i_max) {
-                c1 = c1 * (d - s - i) / (i + 1);
-                c2 = c2 * (n - i) / (n - i + d);
+                const std::uint64_t g1 = std::gcd(d - s - i, i + 1);
+                c1 = (c1 / ((i + 1) / g1)) * ((d - s - i) / g1);
+
+                const std::uint64_t g2 = std::gcd(n - i, n - i + d);
+                c2 = (c2 / ((n - i + d) / g2)) * ((n - i) / g2);
             }
         }
 
-        return static_cast<std::uint64_t>(inner);
+        return inner;
     }
 
     //
@@ -250,39 +254,23 @@ namespace rmb {
         create_md(md, d, km, kp, c);
 
         //
-        std::uint64_t r_adj = std::min(r, md);
+        const std::uint64_t r_adj = std::min(r, md);
 
         //
-        std::int64_t total = 0;
+        std::uint64_t total = 0;
         for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
-            std::vector<std::uint64_t> S;
-            for (std::uint64_t i = 0; i < d; i++) {
-                if (Sbits >> i & 1) {
-                    S.push_back(i);
-                }
-            }
+            const std::uint64_t s = std::__popcount(Sbits);
+            const bool sign = (s % 2) ? -1 : 1;
 
-            std::uint64_t s = static_cast<std::uint64_t>(S.size());
-            std::int64_t sign = (s % 2) ? -1 : 1;
-            for (std::uint64_t Tbits = 0; Tbits < (std::uint64_t{1} << s); Tbits++) {
-                std::vector<std::uint64_t> T;
-                for (std::uint64_t i = 0; i < s; i++) {
-                    if (Tbits >> i & 1) {
-                        T.push_back(S[i]);
-                    }
+            for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
+                const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
+                if (n >= 0) {
+                    const std::uint64_t inner = inner_sum(d, s, static_cast<std::uint64_t>(n));
+                    total += sign * inner;
                 }
 
-                std::int64_t n = r_st(r_adj, km, kp, c, S, T);
-                if (n < 0) {
-                    continue;
-                }
-
-                std::uint64_t inner = inner_sum(d, s, static_cast<std::uint64_t>(n));
-                if (sign > 0) {
-                    total += static_cast<std::int64_t>(inner);
-                }
-                else {
-                    total -= static_cast<std::int64_t>(inner);
+                if (Tsub == 0) {
+                    break;
                 }
             }
         }
@@ -507,43 +495,33 @@ namespace rmb {
         const std::vector<std::uint64_t> & kp,
         const std::vector<std::int64_t> & c
     ) {
+
         ////
         //
         std::uint64_t md = 0;
         create_md(md, d, km, kp, c);
 
         //
-        std::uint64_t r_adj = std::min(r, md);
+        const std::uint64_t r_adj = std::min(r, md);
 
         //
         std::int64_t estimate = 0;
         double bound = 0;
-        for (int Sbits = 0; Sbits < (1 << d); Sbits++) {
-            std::vector<std::uint64_t> S;
-            for (std::uint64_t i = 0; i < d; i++) {
-                if (Sbits >> i & 1) {
-                    S.push_back(i);
-                }
-            }
+        for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
+            const std::uint64_t s = std::__popcount(Sbits);
+            const bool sign = (s % 2) ? -1 : 1;
 
-            std::uint64_t s = static_cast<std::uint64_t>(S.size());
-            std::int64_t sign = (s % 2) ? -1 : 1;
-            for (std::uint64_t Tbits = 0; Tbits < (std::uint64_t{1} << s); Tbits++) {
-                std::vector<std::uint64_t> T;
-                for (std::uint64_t i = 0; i < s; i++) {
-                    if (Tbits >> i & 1) {
-                        T.push_back(S[i]);
-                    }
+            for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
+                const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
+                if (n >= 0) {
+                    std::uint64_t lt = static_cast<std::uint64_t>(1ULL << (d - s)) * choose(n + d, d);
+                    estimate += sign * static_cast<std::int64_t>(lt);
+                    bound += static_cast<double>(lt) * d * (d - s) / (2.0 * (n + 1));
                 }
 
-                std::int64_t n = r_st(r_adj, km, kp, c, S, T);
-                if (n < 0) {
-                    continue;
+                if (Tsub == 0) {
+                    break;
                 }
-
-                std::uint64_t lt = static_cast<std::uint64_t>(1ULL << (d - s)) * choose(n + d, d);
-                estimate += sign * static_cast<std::int64_t>(lt);
-                bound += static_cast<double>(lt) * d * (d - s) / (2.0 * (n + 1));
             }
         }
 

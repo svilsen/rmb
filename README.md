@@ -12,7 +12,7 @@ The counting is implemented in C++ and exposed to Python through [pybind11](http
 ## Installation
 ### Requirements
 - Python >=3.9.
-- A C++17-capable compiler (GCC, Clang, or MSVC).
+- A C++20-capable compiler (GCC, Clang, or MSVC).
 - CMake >=3.18 (provided by scikit-build-core during the build).
 
 `pybind11` and `scikit-build-core` are declared as build dependencies and are installed automatically by `pip`.
