@@ -133,25 +133,24 @@ namespace rmb {
         const std::uint64_t & r
     ) {
         for (const auto & [ab, m] : groups) {
-            auto [a, b] = ab;
+            const auto [a, b] = ab;
 
             std::vector<Choice> choices;
-            for (std::uint64_t t = 0; t <= m; t++) {
-                for (std::uint64_t u = 0; u <= m - t; u++) {
-                    unsigned __int128 q = static_cast<unsigned __int128>(t) * (a + 1) + static_cast<unsigned __int128>(u) * (b + 1);
+            const std::uint64_t t_max = std::min(m, r / (a + 1));
+            for (std::uint64_t t = 0; t <= t_max; t++) {
+                const std::uint64_t ta = t * (a + 1);
+                const std::uint64_t rem = r - ta;
 
-                    if (q > r) {
-                        continue;
-                    }
+                const std::uint64_t u_max = std::min(m - t, rem / (b + 1));
+                for (std::uint64_t u = 0; u <= u_max; u++) {
+                    const std::uint64_t q  = ta + u * (b + 1);
+                    const std::uint64_t qp = choose(m, t) * choose(m - t, u);
 
-                    unsigned __int128 qp = static_cast<unsigned __int128>(choose(m, t)) * static_cast<unsigned __int128>(choose(m - t, u));
-
-                    Choice grp_tu{t + u, static_cast<std::uint64_t>(q), static_cast<std::uint64_t>(qp)};
-                    choices.push_back(grp_tu);
+                    choices.push_back(Choice{t + u, q, qp});
                 }
             }
 
-            _choices.push_back(choices);
+            _choices.push_back(std::move(choices));
         }
     }
 
@@ -330,7 +329,7 @@ namespace rmb {
                 std::uint64_t n = r_adj - cost;
                 std::uint64_t inner = inner_sum(d, s, n);
 
-                unsigned __int128 contribution = static_cast<unsigned __int128>(weight) * static_cast<unsigned __int128>(inner);
+                std::uint64_t contribution = weight * inner;
                 total += sign * static_cast<std::int64_t>(contribution);
             }
 
