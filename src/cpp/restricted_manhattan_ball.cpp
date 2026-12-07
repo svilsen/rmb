@@ -259,7 +259,7 @@ namespace rmb {
         std::uint64_t total = 0;
         for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
             const std::uint64_t s = std::__popcount(Sbits);
-            const bool sign = (s % 2) ? -1 : 1;
+            const std::int64_t sign = (s % 1) ? -1 : 1;
 
             for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
                 const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
@@ -384,7 +384,7 @@ namespace rmb {
             const std::uint64_t jmax = std::min(r_adj, rch);
 
             std::uint64_t wa = 0, wb = 0;
-            for (std::uint64_t j = 0; j <= r_adj; j++) {
+            for (std::uint64_t j = 0; j <= jmax; j++) {
                 if (j > 0) {
                     if (j > a[i]) {
                         wa -= crt[j - a[i] - 1];
@@ -404,6 +404,7 @@ namespace rmb {
                 nxt[j] = crt[j] + wa + wb;
             }
 
+            std::fill(nxt.begin() + jmax + 1, nxt.end(), 0);
             crt.swap(nxt);
         }
 
@@ -470,6 +471,7 @@ namespace rmb {
                 }
 
                 //
+                std::fill(nxt.begin() + jmax + 1, nxt.end(), 0);
                 crt.swap(nxt);
             }
         }
@@ -508,7 +510,7 @@ namespace rmb {
         double bound = 0;
         for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
             const std::uint64_t s = std::__popcount(Sbits);
-            const bool sign = (s % 2) ? -1 : 1;
+            const std::int64_t sign = (s % 1) ? -1 : 1;
 
             for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
                 const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
@@ -587,7 +589,7 @@ namespace rmb {
 
             //
             for (std::uint64_t i = 0; i < indices.size(); i++) {
-                if (indices[i]++ < choices[i].size()) {
+                if (++indices[i] < choices[i].size()) {
                     break;
                 }
 
