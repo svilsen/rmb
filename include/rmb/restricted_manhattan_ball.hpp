@@ -66,7 +66,7 @@ namespace rmb {
     );
 
     //
-    std::int64_t exact(
+    std::uint64_t exact(
         const std::uint64_t & d,
         const std::uint64_t & r,
         const std::vector<std::uint64_t> & km,
@@ -75,7 +75,7 @@ namespace rmb {
     );
 
     //
-    std::int64_t exact_grp(
+    std::uint64_t exact_grp(
         const std::uint64_t & d,
         const std::uint64_t & r,
         const std::vector<std::uint64_t> & km,

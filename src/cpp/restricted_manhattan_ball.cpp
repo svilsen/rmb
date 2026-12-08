@@ -240,7 +240,7 @@ namespace rmb {
     }
 
     //
-    std::int64_t exact(
+    std::uint64_t exact(
         const std::uint64_t & d,
         const std::uint64_t & r,
         const std::vector<std::uint64_t> & km,
@@ -256,16 +256,16 @@ namespace rmb {
         const std::uint64_t r_adj = std::min(r, md);
 
         //
-        std::uint64_t total = 0;
+        std::int64_t total = 0;
         for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
-            const std::uint64_t s = std::__popcount(Sbits);
-            const std::int64_t sign = (s % 1) ? -1 : 1;
+            const std::uint64_t s = std::popcount(Sbits);
+            const std::int64_t sign = (s % 2) ? -1 : 1;
 
             for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
                 const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
                 if (n >= 0) {
                     const std::uint64_t inner = inner_sum(d, s, static_cast<std::uint64_t>(n));
-                    total += sign * inner;
+                    total += sign * static_cast<std::int64_t>(inner);
                 }
 
                 if (Tsub == 0) {
@@ -285,7 +285,7 @@ namespace rmb {
     }
 
     //
-    std::int64_t exact_grp(
+    std::uint64_t exact_grp(
         const std::uint64_t & d,
         const std::uint64_t & r,
         const std::vector<std::uint64_t> & km,
@@ -509,8 +509,8 @@ namespace rmb {
         std::int64_t estimate = 0;
         double bound = 0;
         for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
-            const std::uint64_t s = std::__popcount(Sbits);
-            const std::int64_t sign = (s % 1) ? -1 : 1;
+            const std::uint64_t s = std::popcount(Sbits);
+            const std::int64_t sign = (s % 2) ? -1 : 1;
 
             for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
                 const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
