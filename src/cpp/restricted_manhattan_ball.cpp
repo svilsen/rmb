@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
-#include <numeric>
 #include <bit>
 #include <map>
 
@@ -9,9 +8,41 @@
 
 namespace rmb {
     ////
-    //
+    // 
+    namespace {
+        std::uint64_t inverse_odd(const std::uint64_t a) {
+            std::uint64_t x = a;
+            for (int i = 0; i < 5; i++) {
+                x *= 2 - a * x;
+            }
+
+            return x;
+        }
+
+        struct ModInt {
+            std::uint64_t odd = 1;
+            int twos = 0;
+
+            void mul(const std::uint64_t x) {
+                const int t = std::countr_zero(x);
+                odd *= x >> t;
+                twos += t;
+            }
+
+            void div(const std::uint64_t x) {
+                const int t = std::countr_zero(x);
+                odd *= inverse_odd(x >> t);
+                twos -= t;
+            }
+
+            std::uint64_t value() const {
+                return (twos >= 64) ? 0 : (odd << twos);
+            }
+        };
+    }
+
     std::uint64_t choose(
-        const std::uint64_t & n, 
+        const std::uint64_t & n,
         std::uint64_t k
     ) {
         if (k > n) {
@@ -22,94 +53,76 @@ namespace rmb {
             k = n - k;
         }
 
-        std::uint64_t res = 1;
+        ModInt res;
         for (std::uint64_t i = 1; i <= k; i++) {
-            const std::uint64_t m = n - k + i;
-            const std::uint64_t g = std::gcd(m, i);
-            res = (res / (i / g)) * (m / g);
+            res.mul(n - k + i);
+            res.div(i);
         }
 
-        return res;
+        return res.value();
     }
 
-    //
-    std::uint64_t delannoy(
-        const std::uint64_t & m,
-        const std::uint64_t & n
-    ) {
-        std::uint64_t s = 0;
-        for (std::uint64_t i = 0; i <= std::min(m, n); i++) {
-            s += (std::uint64_t{1} << i) * choose(m, i) * choose(n, i);
+    namespace {
+        //
+        std::int64_t r_st(
+            const std::uint64_t & r,
+            const std::vector<std::uint64_t> & km,
+            const std::vector<std::uint64_t> & kp,
+            const std::vector<std::int64_t> & c,
+            const std::uint64_t & s_bits,
+            const std::uint64_t & t_bits
+        ) {
+            std::int64_t n = static_cast<std::int64_t>(r);
+            for (std::uint64_t i = 0; i < km.size(); i++) {
+                if (t_bits >> i & 1) {
+                    n -= static_cast<std::int64_t>(km[i]) + c[i] + 1;
+                } else if (s_bits >> i & 1) {
+                    n -= static_cast<std::int64_t>(kp[i]) - c[i] + 1;
+                }
+            }
+
+            return n;
         }
 
-        return s;
-    }
+        //
+        void create_md(
+            std::uint64_t & _md,
+            const std::uint64_t & d,
+            const std::vector<std::uint64_t> & km,
+            const std::vector<std::uint64_t> & kp,
+            const std::vector<std::int64_t> & c
+        ) {
+            for (std::uint64_t i = 0; i < d; i++) {
+                std::uint64_t a = km[i] + c[i];
+                std::uint64_t b = kp[i] - c[i];
 
-    //
-    std::int64_t r_st(
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c,
-        const std::uint64_t & Sbits,
-        const std::uint64_t & Tbits
-    ) {
-        std::int64_t n = static_cast<std::int64_t>(r);
-        for (std::uint64_t i = 0; i < km.size(); i++) {
-            if (Tbits >> i & 1) {
-                n -= static_cast<std::int64_t>(km[i]) + c[i] + 1;
-            } else if (Sbits >> i & 1) {
-                n -= static_cast<std::int64_t>(kp[i]) - c[i] + 1;
+                const std::uint64_t m = std::max(a, b);
+                _md += m;
             }
         }
 
-        return n;
-    }
+        //
+        void create_md_ab(
+            std::uint64_t & _md,
+            std::vector<std::uint64_t> & _a,
+            std::vector<std::uint64_t> & _b,
+            const std::uint64_t & d,
+            const std::vector<std::uint64_t> & km,
+            const std::vector<std::uint64_t> & kp,
+            const std::vector<std::int64_t> & c
+        ) {
+            for (std::uint64_t i = 0; i < d; i++) {
+                _a[i] = km[i] + c[i];
+                _b[i] = kp[i] - c[i];
 
-    //
-    void create_md(
-        std::uint64_t & _md,
-        const std::uint64_t & d,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    ) {
-        for (std::uint64_t i = 0; i < d; i++) {
-            std::uint64_t a = km[i] + c[i];
-            std::uint64_t b = kp[i] - c[i];
-
-            const std::uint64_t m = std::max(a, b);
-            _md += m;
-        }
-    }
-
-    //
-    void create_md_ab(
-        std::uint64_t & _md,
-        std::vector<std::uint64_t> & _a,
-        std::vector<std::uint64_t> & _b,
-        const std::uint64_t & d,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    ) {
-        for (std::uint64_t i = 0; i < d; i++) {
-            _a[i] = km[i] + c[i];
-            _b[i] = kp[i] - c[i];
-
-            const std::uint64_t m = std::max(_a[i], _b[i]);
-            _md += m;
+                const std::uint64_t m = std::max(_a[i], _b[i]);
+                _md += m;
+            }
         }
     }
 
     ////
     //
-    struct Choice {
-        std::uint64_t s;
-        std::uint64_t cost;
-        std::uint64_t weight;
-    };
-
     void create_grp(
         std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint64_t> & _groups,
         std::uint64_t & _md,
@@ -127,30 +140,38 @@ namespace rmb {
         }
     }
 
-    void choices_grp(
-        std::vector<std::vector<Choice>> & _choices,
-        const std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint64_t> & groups,
-        const std::uint64_t & r
-    ) {
-        for (const auto & [ab, m] : groups) {
-            const auto [a, b] = ab;
+    namespace {
+        struct Choice {
+            std::uint64_t s;
+            std::uint64_t cost;
+            std::uint64_t weight;
+        };
 
-            std::vector<Choice> choices;
-            const std::uint64_t t_max = std::min(m, r / (a + 1));
-            for (std::uint64_t t = 0; t <= t_max; t++) {
-                const std::uint64_t ta = t * (a + 1);
-                const std::uint64_t rem = r - ta;
+        void choices_grp(
+            std::vector<std::vector<Choice>> & _choices,
+            const std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint64_t> & groups,
+            const std::uint64_t & r
+        ) {
+            for (const auto & [ab, m] : groups) {
+                const auto [a, b] = ab;
 
-                const std::uint64_t u_max = std::min(m - t, rem / (b + 1));
-                for (std::uint64_t u = 0; u <= u_max; u++) {
-                    const std::uint64_t q  = ta + u * (b + 1);
-                    const std::uint64_t qp = choose(m, t) * choose(m - t, u);
+                std::vector<Choice> choices;
+                const std::uint64_t t_max = std::min(m, r / (a + 1));
+                for (std::uint64_t t = 0; t <= t_max; t++) {
+                    const std::uint64_t ta = t * (a + 1);
+                    const std::uint64_t rem = r - ta;
 
-                    choices.push_back(Choice{t + u, q, qp});
+                    const std::uint64_t u_max = std::min(m - t, rem / (b + 1));
+                    for (std::uint64_t u = 0; u <= u_max; u++) {
+                        const std::uint64_t q  = ta + u * (b + 1);
+                        const std::uint64_t qp = choose(m, t) * choose(m - t, u);
+
+                        choices.push_back(Choice{t + u, q, qp});
+                    }
                 }
-            }
 
-            _choices.push_back(std::move(choices));
+                _choices.push_back(std::move(choices));
+            }
         }
     }
 
@@ -163,46 +184,57 @@ namespace rmb {
         const std::vector<std::uint64_t> & kp,
         const std::vector<std::int64_t> & c
     ) {
-        std::vector<std::int64_t> low(d), high(d), u(d);
-        for (std::uint64_t i = 0; i < d; i++) {
-            low[i] = -static_cast<std::int64_t>(km[i]);
-            high[i] = static_cast<std::int64_t>(kp[i]);
-            u[i] = low[i];
-        }
+        ////
+        //
+        std::vector<std::uint64_t> a(d), b(d);
+        std::uint64_t md = 0;
+        create_md_ab(md, a, b, d, km, kp, c);
 
+        //
+        const std::uint64_t r_adj = std::min(r, md);
+        const std::uint64_t last = d - 1;
+
+        //
+        std::vector<std::int64_t> o(last);
+        std::vector<std::uint64_t> rem(d);
+        rem[0] = r_adj;
+
+        ////
+        //
         std::uint64_t cnt = 0;
-        while (true) {
-            std::int64_t dist = 0;
-            for (std::uint64_t i = 0; i < d; i++) {
-                if (u[i] > c[i]) {
-                    dist += u[i] - c[i];
-                }
-                else {
-                    dist += c[i] - u[i];
-                }
+        std::uint64_t i = 0;
+        bool done = false;
+        while (!done) {
+            //
+            for (std::uint64_t j = i; j < last; j++) {
+                const std::uint64_t left = std::min(a[j], rem[j]);
+                o[j] = -static_cast<std::int64_t>(left);
+                rem[j + 1] = rem[j] - left;
             }
 
-            if (dist <= r) {
-                cnt++;
-            }
+            //
+            cnt += std::min(a[last], rem[last]) + std::min(b[last], rem[last]) + 1;
 
-            std::uint64_t i = d - 1;
+            //
+            i = last;
             while (true) {
-                if (u[i] < high[i]) {
-                    u[i]++;
-                    break;
-                }
-
-                u[i] = low[i];
                 if (i == 0) {
+                    done = true;
                     break;
                 }
 
                 i--;
+                if (o[i] < static_cast<std::int64_t>(std::min(b[i], rem[i]))) {
+                    o[i]++;
+                    break;
+                }
             }
 
-            if (i == 0 && u[i] == low[i]) {
-                break;
+            //
+            if (!done) {
+                const std::uint64_t abs_o = (o[i] < 0) ? static_cast<std::uint64_t>(-o[i]) : static_cast<std::uint64_t>(o[i]);
+                rem[i + 1] = rem[i] - abs_o;
+                i++;
             }
         }
 
@@ -219,20 +251,23 @@ namespace rmb {
         //
         const std::uint64_t i_max = std::min(d - s, n);
 
-        //
-        std::uint64_t c1 = 1;
-        std::uint64_t c2 = choose(n + d, d);
+        ModInt p;
+        ModInt q;
+        for (std::uint64_t i = 1; i <= d; i++) {
+            q.mul(n + i);
+            q.div(i);
+        }
 
         //
         std::uint64_t inner = 0;
         for (std::uint64_t i = 0; i <= i_max; i++) {
-            inner += c1 * c2;
+            inner += p.value() * q.value();
             if (i < i_max) {
-                const std::uint64_t g1 = std::gcd(d - s - i, i + 1);
-                c1 = (c1 / ((i + 1) / g1)) * ((d - s - i) / g1);
+                p.mul(d - s - i);
+                p.div(i + 1);
 
-                const std::uint64_t g2 = std::gcd(n - i, n - i + d);
-                c2 = (c2 / ((n - i + d) / g2)) * ((n - i) / g2);
+                q.mul(n - i);
+                q.div(n - i + d);
             }
         }
 
@@ -256,32 +291,28 @@ namespace rmb {
         const std::uint64_t r_adj = std::min(r, md);
 
         //
-        std::int64_t total = 0;
-        for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
-            const std::uint64_t s = std::popcount(Sbits);
-            const std::int64_t sign = (s % 2) ? -1 : 1;
+        std::uint64_t total = 0;
+        for (std::uint64_t s_bits = 0; s_bits < (std::uint64_t{1} << d); s_bits++) {
+            const std::uint64_t s = std::popcount(s_bits);
 
-            for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
-                const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
+            for (std::uint64_t t_sub = s_bits; ; t_sub = (t_sub - 1) & s_bits) {
+                const std::int64_t n = r_st(r_adj, km, kp, c, s_bits, t_sub);
                 if (n >= 0) {
                     const std::uint64_t inner = inner_sum(d, s, static_cast<std::uint64_t>(n));
-                    total += sign * static_cast<std::int64_t>(inner);
+                    if (s % 2) {
+                        total -= inner;
+                    } else {
+                        total += inner;
+                    }
                 }
 
-                if (Tsub == 0) {
+                if (t_sub == 0) {
                     break;
                 }
             }
         }
 
-        //
-        std::uint64_t utotal = 0;
-        if (total >= 0) {
-            utotal = static_cast<std::uint64_t>(total);
-        }
-
-        //
-        return utotal;
+        return total;
     }
 
     //
@@ -310,7 +341,7 @@ namespace rmb {
         std::vector<std::size_t> indices(groups.size(), 0);
 
         //
-        std::int64_t total = 0;
+        std::uint64_t total = 0;
         bool done = false;
         while (!done) {
             ////
@@ -324,13 +355,16 @@ namespace rmb {
             }
 
             //
-            std::int64_t sign = (s % 2) ? -1 : 1;
             if (cost <= r_adj) {
                 std::uint64_t n = r_adj - cost;
                 std::uint64_t inner = inner_sum(d, s, n);
 
                 std::uint64_t contribution = weight * inner;
-                total += sign * static_cast<std::int64_t>(contribution);
+                if (s % 2) {
+                    total -= contribution;
+                } else {
+                    total += contribution;
+                }
             }
 
             //
@@ -346,14 +380,7 @@ namespace rmb {
             }
         }
 
-        //
-        std::uint64_t utotal = 0;
-        if (total >= 0) {
-            utotal = static_cast<std::uint64_t>(total);
-        }
-
-        //
-        return utotal;
+        return total;
     }
 
     ////
@@ -485,128 +512,5 @@ namespace rmb {
 
         //
         return count;
-    }
-
-    ////
-    //
-    std::pair<uint64_t, double> approximate(
-        const std::uint64_t & d,
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    ) {
-
-        ////
-        //
-        std::uint64_t md = 0;
-        create_md(md, d, km, kp, c);
-
-        //
-        const std::uint64_t r_adj = std::min(r, md);
-
-        //
-        std::int64_t estimate = 0;
-        double bound = 0;
-        for (std::uint64_t Sbits = 0; Sbits < (std::uint64_t{1} << d); Sbits++) {
-            const std::uint64_t s = std::popcount(Sbits);
-            const std::int64_t sign = (s % 2) ? -1 : 1;
-
-            for (std::uint64_t Tsub = Sbits; ; Tsub = (Tsub - 1) & Sbits) {
-                const std::int64_t n = r_st(r_adj, km, kp, c, Sbits, Tsub);
-                if (n >= 0) {
-                    std::uint64_t lt = static_cast<std::uint64_t>(1ULL << (d - s)) * choose(n + d, d);
-                    estimate += sign * static_cast<std::int64_t>(lt);
-                    bound += static_cast<double>(lt) * d * (d - s) / (2.0 * (n + 1));
-                }
-
-                if (Tsub == 0) {
-                    break;
-                }
-            }
-        }
-
-        std::uint64_t uestimate = 0;
-        if (estimate >= 0) {
-            uestimate = static_cast<std::uint64_t>(estimate);
-        }
-
-        return {uestimate, bound};
-    }
-
-    //
-    std::pair<std::uint64_t, double> approximate_grp(
-        const std::uint64_t & d,
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    ) {
-        ////
-        //
-        std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint64_t> groups;
-        std::uint64_t md = 0;
-        create_grp(groups, md, d, km, kp, c);
-
-        //
-        std::uint64_t r_adj = std::min(r, md);
-
-        //
-        std::vector<std::vector<Choice>> choices;
-        choices_grp(choices, groups, r_adj);
-
-        ////
-        //
-        std::vector<std::size_t> indices(groups.size(), 0);
-
-        //
-        std::int64_t estimate = 0;
-        double bound = 0.0;
-
-        //
-        bool done = false;
-        while (!done) {
-            ////
-            //
-            std::uint64_t s = 0, cost = 0, weight = 1;
-            for (std::size_t i = 0; i < indices.size(); i++) {
-                Choice & choice = choices[i][indices[i]];
-                s += choice.s;
-                cost += choice.cost;
-                weight *= choice.weight;
-            }
-
-            //
-            std::int64_t sign = s % 2 == 0 ? 1 : -1;
-            if (cost <= r_adj) {
-                std::uint64_t n = r_adj - cost;
-                std::uint64_t lt = (std::uint64_t{1} << (d - s)) * choose(n + d, d);
-                std::uint64_t contribution = weight * lt;
-
-                estimate += sign * static_cast<std::int64_t>(contribution);
-                bound += static_cast<double>(contribution) * d * (d - s) / (2.0 * (n + 1));
-            }
-
-            //
-            for (std::uint64_t i = 0; i < indices.size(); i++) {
-                if (++indices[i] < choices[i].size()) {
-                    break;
-                }
-
-                indices[i] = 0;
-                if (i == indices.size() - 1) {
-                    done = true;
-                }
-            }
-        }
-
-        //
-        std::uint64_t uestimate = 0;
-        if (estimate >= 0) {
-            uestimate = static_cast<std::uint64_t>(estimate);
-        }
-
-        //
-        return {uestimate, bound};
     }
 }

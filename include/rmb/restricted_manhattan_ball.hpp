@@ -8,24 +8,8 @@ namespace rmb {
     ////
     //
     std::uint64_t choose(
-        const std::uint64_t & n, 
+        const std::uint64_t & n,
         std::uint64_t k
-    );
-
-    //
-    std::uint64_t delannoy(
-        const std::uint64_t & m, 
-        const std::uint64_t & n
-    );
-
-    //
-    std::int64_t r_st(
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c,
-        const std::vector<std::uint64_t> & S,
-        const std::vector<std::uint64_t> & T
     );
 
     ////
@@ -37,14 +21,6 @@ namespace rmb {
         const std::vector<std::uint64_t> & km,
         const std::vector<std::uint64_t> & kp,
         const std::vector<std::int64_t> & c
-    );
-
-    void choices_grp(
-        std::vector<std::vector<std::uint64_t>> & _s,
-        std::vector<std::vector<std::uint64_t>> & _costs,
-        std::vector<std::vector<std::uint64_t>> & _weights,
-        const std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint64_t> & groups,
-        const std::uint64_t & r
     );
 
     ////
@@ -95,25 +71,6 @@ namespace rmb {
 
     //
     std::uint64_t dp_grp(
-        const std::uint64_t & d,
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    );
-
-    ////
-    //
-    std::pair<uint64_t, double> approximate(
-        const std::uint64_t & d,
-        const std::uint64_t & r,
-        const std::vector<std::uint64_t> & km,
-        const std::vector<std::uint64_t> & kp,
-        const std::vector<std::int64_t> & c
-    );
-
-    //
-    std::pair<std::uint64_t, double> approximate_grp(
         const std::uint64_t & d,
         const std::uint64_t & r,
         const std::vector<std::uint64_t> & km,

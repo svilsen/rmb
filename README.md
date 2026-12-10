@@ -1,6 +1,6 @@
 # rmb: Counting lattice points in a Manhattan ball on a restricted grid
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
-[![Python](https://img.shields.io/badge/python-%E2%89%A53.9-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-%E2%89%A53.10-blue.svg)](https://www.python.org/)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](#project-status)
 
@@ -11,7 +11,7 @@ The counting is implemented in C++ and exposed to Python through [pybind11](http
 
 ## Installation
 ### Requirements
-- Python >=3.9.
+- Python >=3.10.
 - A C++20-capable compiler (GCC, Clang, or MSVC).
 - CMake >=3.18 (provided by scikit-build-core during the build).
 
@@ -43,17 +43,14 @@ km = [3, 4, 5, 6, 7, 3]
 kp = [4, 3, 4, 2, 1, 6]
 c  = [2, 3, -3, -1, 0, 5]
 
-rmb(d, r, km, kp, c, "bruteforce")
+rmb(r, km, kp, c, "bruteforce")
 # 71
 
-rmb(d, r, km, kp, c, "exact")
+rmb(r, km, kp, c, "exact")
 # 71
 
-rmb(d, r, km, kp, c, "dynamic")
+rmb(r, km, kp, c, "dynamic")
 # 71
-
-rmb(d, r, km, kp, c, "approximate")
-# (1504, 13392.0)
 ```
 
 ### Using the C++ library directly

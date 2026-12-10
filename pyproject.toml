@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "rmb"
 version = "0.1.0"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICEN[CS]E.*"]
 authors = [
@@ -22,6 +22,9 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: C++"
 ]
+
+[project.optional-dependencies]
+test = ["pytest"]
 
 [tool.scikit-build]
 wheel.packages = ["src/rmb"]
